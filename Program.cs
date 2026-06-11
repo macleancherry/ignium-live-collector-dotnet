@@ -253,6 +253,8 @@ public class Collector
     private readonly Dictionary<int, DriverData> _driverCache = new();
     private readonly Dictionary<int, PitState> _pitState = new();
     private readonly Dictionary<int, BestLapState> _bestLapState = new();
+    private int _lastSeenSessionUniqueId = -1;
+    private string? _soloSubsessionId = null;
 
     public Collector(Config config)
     {
@@ -282,6 +284,8 @@ public class Collector
                     _driverCache.Clear();
                     _pitState.Clear();
                     _bestLapState.Clear();
+                    _lastSeenSessionUniqueId = -1;
+                    _soloSubsessionId = null;
                     await Task.Delay(TimeSpan.FromSeconds(_config.PollIntervalSeconds));
                     continue;
                 }
@@ -718,8 +722,29 @@ public class Collector
         var rows = new List<DriverSnapshot>();
         var now = DateTime.UtcNow.ToString("O");
 
-        var sessionId = ReadTelemetryIntScalar("SessionUniqueID")?.ToString() ?? "0";
-        var subsessionId = _cachedSessionInfo?.WeekendInfo?.SubSessionID.ToString() ?? sessionId;
+        var sessionUniqueId = ReadTelemetryIntScalar("SessionUniqueID") ?? 0;
+        var sessionId = sessionUniqueId.ToString();
+        var rawSubsessionId = _cachedSessionInfo?.WeekendInfo?.SubSessionID ?? 0;
+
+        string subsessionId;
+        if (rawSubsessionId > 1)
+        {
+            // Real hosted/official session — iRacing provides a unique subsession ID.
+            subsessionId = rawSubsessionId.ToString();
+            _soloSubsessionId = null;
+            _lastSeenSessionUniqueId = sessionUniqueId;
+        }
+        else
+        {
+            // Solo/test session — generate a stable ID for this session's lifetime.
+            if (sessionUniqueId != _lastSeenSessionUniqueId || _soloSubsessionId == null)
+            {
+                _lastSeenSessionUniqueId = sessionUniqueId;
+                _soloSubsessionId = $"solo_{sessionUniqueId}_{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+                Console.WriteLine("[collector] solo session detected, assigned id: {0}", _soloSubsessionId);
+            }
+            subsessionId = _soloSubsessionId;
+        }
 
         // Read all CarIdx arrays
         var positions = ReadIntArray("CarIdxPosition");
