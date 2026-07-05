@@ -947,6 +947,16 @@ public class Collector
         var sessionLapsRemain = ReadTelemetryIntScalar("SessionLapsRemain");
         var raceLaps = ReadTelemetryIntScalar("RaceLaps");
 
+        // Own-cockpit scalars: iRSDK only populates these for the car the local client is
+        // actively driving (not for a spectated/teammate car, never for a competitor's car).
+        // Each is independently optional — cars without adjustable TC, or a client that isn't
+        // currently in a car, will simply report null here, which the worker/app must tolerate.
+        var fuelLevel = ReadTelemetryDoubleScalar("FuelLevel");
+        var rpm = ReadTelemetryDoubleScalar("RPM");
+        var speed = ReadTelemetryDoubleScalar("Speed");
+        var gear = ReadTelemetryIntScalar("Gear");
+        var tractionControl = ReadTelemetryDoubleScalar("dcTractionControl");
+
         return new SessionMetaSnapshot
         {
             SessionFlags = sessionFlags,
@@ -954,7 +964,12 @@ public class Collector
             SessionLapsRemain = sessionLapsRemain,
             RaceLaps = raceLaps,
             TrackName = _cachedSessionInfo?.WeekendInfo?.TrackName,
-            TrackConfig = _cachedSessionInfo?.WeekendInfo?.TrackConfigName
+            TrackConfig = _cachedSessionInfo?.WeekendInfo?.TrackConfigName,
+            FuelLevel = fuelLevel is double fl ? Math.Round(fl, 2) : null,
+            Rpm = rpm is double r ? Math.Round(r, 0) : null,
+            Speed = speed is double s ? Math.Round(s, 2) : null,
+            Gear = gear,
+            TractionControl = tractionControl is double tc ? Math.Round(tc, 1) : null
         };
     }
 
@@ -1275,6 +1290,22 @@ public class SessionMetaSnapshot
 
     [JsonPropertyName("trackConfig")]
     public string? TrackConfig { get; set; }
+
+    // Own-cockpit scalars — only present while this client is actively driving a car.
+    [JsonPropertyName("fuelLevel")]
+    public double? FuelLevel { get; set; }
+
+    [JsonPropertyName("rpm")]
+    public double? Rpm { get; set; }
+
+    [JsonPropertyName("speed")]
+    public double? Speed { get; set; }
+
+    [JsonPropertyName("gear")]
+    public int? Gear { get; set; }
+
+    [JsonPropertyName("tractionControl")]
+    public double? TractionControl { get; set; }
 }
 
 public class DebugRawEnvelope

@@ -95,3 +95,9 @@ Each update includes (per driver):
 - Position, class position
 - Current lap, last lap time, best lap time
 - Time gap and interval to leader
+
+It also sends session-wide metadata once per update: session flags, time/laps remaining, track
+name, and — only while this PC's iRacing client is actively driving a car (never for a
+teammate's or competitor's car, an iRSDK limitation) — fuel level, RPM, speed, gear, and traction
+control setting. Any of these that aren't available (e.g. a car with no adjustable TC, or this
+client just spectating) are sent as `null` rather than omitted.
