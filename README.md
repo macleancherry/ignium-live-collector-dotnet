@@ -95,3 +95,7 @@ Each update includes (per driver):
 - Position, class position
 - Current lap, last lap time, best lap time
 - Time gap and interval to leader
+- Pit status (in pits, out lap, last pit lap)
+- Fuel level, fuel level %, and fuel use per hour — self-car only (IRSDK never reports
+  fuel for anyone but the car this machine is actively driving), so these are null on
+  every row except whichever driver is currently at the wheel here
