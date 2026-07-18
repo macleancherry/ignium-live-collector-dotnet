@@ -758,6 +758,13 @@ public class Collector
         var trackSurfaces = ReadIntArray("CarIdxTrackSurface");
         var lapDistPcts = ReadDoubleArray("CarIdxLapDistPct");
 
+        // Fuel is self-car-only telemetry (not a CarIdx array) - read once, attach only to
+        // whichever row matches PlayerCarIdx below.
+        var playerCarIdx = ReadTelemetryIntScalar("PlayerCarIdx");
+        var fuelLevel = ReadTelemetryDoubleScalar("FuelLevel");
+        var fuelLevelPct = ReadTelemetryDoubleScalar("FuelLevelPct");
+        var fuelUsePerHour = ReadTelemetryDoubleScalar("FuelUsePerHour");
+
         if (positions == null || positions.Length == 0)
         {
             return rows; // No cars on track
@@ -894,6 +901,9 @@ public class Collector
                 TrackSurface = trackSurface,
                 LapDistPct = lapDistPct,
                 LicString = licString,
+                FuelLevel = carIdx == playerCarIdx ? fuelLevel : null,
+                FuelLevelPct = carIdx == playerCarIdx ? fuelLevelPct : null,
+                FuelUsePerHour = carIdx == playerCarIdx ? fuelUsePerHour : null,
                 UpdatedAt = now
             });
         }
@@ -1443,6 +1453,21 @@ public class DriverSnapshot
 
     [JsonPropertyName("licString")]
     public string? LicString { get; set; }
+
+    // Fuel telemetry (FuelLevel/FuelLevelPct/FuelUsePerHour) is self-car-only in IRSDK -
+    // not a CarIdx-indexed array like position/lap time, so these are only ever populated
+    // on whichever row corresponds to the local player's own car (PlayerCarIdx), null on
+    // every other driver's row in the same snapshot. Confirmed iRacing's Data API has no
+    // fuel data anywhere (checked live, post-race lap_data has no fuel field) - this is
+    // the only real-telemetry source for it, alongside Garage 61 once that's connected.
+    [JsonPropertyName("fuelLevel")]
+    public double? FuelLevel { get; set; }
+
+    [JsonPropertyName("fuelLevelPct")]
+    public double? FuelLevelPct { get; set; }
+
+    [JsonPropertyName("fuelUsePerHour")]
+    public double? FuelUsePerHour { get; set; }
 
     [JsonPropertyName("updatedAt")]
     public string UpdatedAt { get; set; } = "";
