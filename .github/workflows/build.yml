@@ -7,6 +7,11 @@ on:
     tags:
       - v*
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag to publish a release under (e.g. v1.0.13) - only needed for a manually-triggered release; leave blank for a plain build"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -43,9 +48,11 @@ jobs:
           path: publish/IgniumLiveCollector.exe
 
       - name: Create or update release with EXE
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != '')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
           files: publish/IgniumLiveCollector.exe
           generate_release_notes: true
           fail_on_unmatched_files: true
